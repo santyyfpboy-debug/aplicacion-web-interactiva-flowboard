@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FlowBoard — Gestión ágil de proyectos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+/* ─────────────────────────────────────
+   VARIABLES GLOBALES
+───────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --fondo:       #0b0d14;
+  --sup:         #11141f;
+  --tarjeta:     #161929;
+  --borde:       #1f2438;
+  --borde2:      #2a3050;
+  --violeta:     #7c3aed;
+  --violeta-l:   #a78bfa;
+  --cian:        #06b6d4;
+  --verde:       #10b981;
+  --amarillo:    #f59e0b;
+  --rojo:        #ef4444;
+  --texto:       #e2e8f0;
+  --suave:       #94a3b8;
+  --tenue:       #475569;
+  --sidebar-w:   230px;
+  --r:           10px;
+  --r2:          14px;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: 14px;
+  line-height: 1.5;
+  display: flex;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─────────────────────────────────────
+   SIDEBAR
+───────────────────────────────────── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--sup);
+  border-right: 1px solid var(--borde);
+  position: fixed;
+  top: 0; left: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  z-index: 60;
+  overflow-y: auto;
+}
+
+.sidebar-logo {
+  padding: 20px 18px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.logo-icono {
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--violeta), #9333ea);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.logo-texto { font-size: 17px; font-weight: 800; letter-spacing: -0.5px; }
+.logo-texto .v { color: var(--violeta-l); }
+.logo-texto .b { color: var(--texto); }
+
+.nav-seccion { padding: 14px 10px 4px; }
+
+.nav-etiqueta {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--tenue);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  padding: 0 8px;
+  margin-bottom: 4px;
+}
+
+.nav-btn {
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--suave);
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  transition: all 0.15s;
+  margin-bottom: 2px;
+  text-align: left;
+}
+
+.nav-btn .ico { font-size: 16px; width: 20px; text-align: center; }
+.nav-btn:hover { background: rgba(124,58,237,0.1); color: var(--texto); }
+.nav-btn.activo { background: rgba(124,58,237,0.2); color: var(--violeta-l); font-weight: 600; }
+
+.sidebar-sprint {
+  margin: auto 12px 12px;
+  background: linear-gradient(135deg, rgba(124,58,237,0.18), rgba(6,182,212,0.1));
+  border: 1px solid rgba(124,58,237,0.25);
+  border-radius: var(--r);
+  padding: 12px 14px;
+}
+
+.sb-sprint-etiqueta {
+  font-size: 10px; font-weight: 700; color: var(--violeta-l);
+  text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;
+}
+
+.sb-sprint-nombre { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+
+.sb-sprint-fechas { font-size: 11px; color: var(--suave); display: flex; justify-content: space-between; margin-bottom: 8px; }
+
+.barra-mini { background: var(--borde); border-radius: 4px; height: 5px; overflow: hidden; }
+.barra-mini-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--violeta), var(--cian));
+  border-radius: 4px;
+  transition: width 0.5s;
+}
+
+.sb-sprint-pct { font-size: 12px; color: var(--cian); font-weight: 700; text-align: right; margin-top: 5px; }
+
+.sidebar-usuario {
+  padding: 12px 14px;
+  border-top: 1px solid var(--borde);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.usuario-avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--violeta), var(--cian));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff;
+  flex-shrink: 0;
+}
+
+.usuario-info .nombre { font-size: 13px; font-weight: 600; }
+.usuario-info .rol    { font-size: 11px; color: var(--suave); }
+
+/* ─────────────────────────────────────
+   ZONA PRINCIPAL
+───────────────────────────────────── */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Header */
+.header {
+  background: var(--sup);
+  border-bottom: 1px solid var(--borde);
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  overflow: hidden;
+}
+
+.header-fondo {
+  position: absolute; inset: 0;
+  pointer-events: none;
+}
+
+.header-fondo canvas { width: 100%; height: 100%; opacity: 0.3; }
+
+.header-titulo { font-size: 16px; font-weight: 700; position: relative; z-index: 1; }
+
+.header-derecha { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; }
+
+.sprint-chip {
+  background: rgba(124,58,237,0.15);
+  border: 1px solid rgba(124,58,237,0.3);
+  color: var(--violeta-l);
+  font-size: 12px; font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 20px;
+}
+
+/* Botón principal */
+.btn {
+  background: linear-gradient(135deg, var(--violeta), #9333ea);
+  color: #fff;
+  border: none;
+  padding: 9px 18px;
+  border-radius: var(--r);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s;
+  box-shadow: 0 4px 14px rgba(124,58,237,0.3);
+}
+
+.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(124,58,237,0.45); }
+
+.btn-ghost {
+  background: none;
+  border: 1px solid var(--borde2);
+  color: var(--suave);
+  padding: 9px 18px;
+  border-radius: var(--r);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+.btn-ghost:hover { border-color: var(--violeta-l); color: var(--violeta-l); }
+
+/* Contenido con scroll */
+.contenido { flex: 1; padding: 28px; overflow-y: auto; }
+
+/* Secciones */
+.seccion { display: none; }
+.seccion.visible { display: block; animation: entrar 0.22s ease; }
+@keyframes entrar { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+.seccion-titulo { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+.seccion-sub { color: var(--suave); font-size: 13px; margin-top: 3px; margin-bottom: 24px; }
+
+.cabecera-flex { display: flex; justify-content: space-between; align-items: flex-start; }
+
+/* ─────────────────────────────────────
+   PANEL DE CONTROL — stats
+───────────────────────────────────── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: var(--r2);
+  padding: 18px 20px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+
+.stat-card:hover { border-color: var(--borde2); }
+
+.stat-resplandor {
+  position: absolute;
+  width: 70px; height: 70px;
+  border-radius: 50%;
+  top: -15px; right: -15px;
+  opacity: 0.15;
+  filter: blur(18px);
+}
+
+.stat-label { font-size: 11px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; position: relative; display: flex; justify-content: space-between; align-items: center; }
+.stat-label .stat-ico { font-size: 16px; }
+.stat-num { font-size: 34px; font-weight: 800; letter-spacing: -1px; position: relative; }
+.stat-sub { font-size: 12px; color: var(--tenue); margin-top: 5px; position: relative; }
+
+/* ─────────────────────────────────────
+   KANBAN
+───────────────────────────────────── */
+.kanban {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.columna {
+  background: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: var(--r2);
+  padding: 14px;
+  min-height: 500px;
+  display: flex;
+  flex-direction: column;
+}
+
+.col-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.col-nombre {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.col-punto {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+
+.col-cnt {
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  color: var(--suave);
+  padding: 1px 8px;
+  border-radius: 20px;
+}
+
+.zona-drop {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 60px;
+  border-radius: var(--r);
+  transition: all 0.15s;
+  padding-bottom: 8px;
+}
+
+.zona-drop.encima {
+  background: rgba(124,58,237,0.07);
+  outline: 2px dashed rgba(124,58,237,0.35);
+  outline-offset: 3px;
+}
+
+/* ─────────────────────────────────────
+   TARJETA DE TAREA
+───────────────────────────────────── */
+.tarjeta {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: var(--r);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.15s;
+  animation: aparecer 0.2s ease;
+  position: relative;
+}
+
+@keyframes aparecer { from { opacity:0; transform:scale(0.97); } to { opacity:1; transform:scale(1); } }
+
+.tarjeta:hover {
+  border-color: var(--borde2);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+}
+
+/* línea de color por área */
+.tarjeta-linea { height: 3px; width: 100%; }
+
+.tarjeta-cuerpo { padding: 12px 13px; }
+
+.tarjeta-area {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.tarjeta-nombre { font-size: 14px; font-weight: 600; margin-bottom: 10px; line-height: 1.35; }
+
+.tarjeta-pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.etiq-prioridad {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 20px;
+  text-transform: lowercase;
+}
+
+.pr-alta   { background: rgba(239,68,68,0.15);   color: #fca5a5; }
+.pr-media  { background: rgba(245,158,11,0.15);  color: #fcd34d; }
+.pr-baja   { background: rgba(16,185,129,0.15);  color: #6ee7b7; }
+
+.avatar-tarea {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: #fff;
+  border: 2px solid var(--tarjeta);
+}
+
+.tarjeta-barra { height: 3px; width: 100%; background: var(--borde); }
+.tarjeta-barra-fill { height: 100%; border-radius: 3px; transition: width 0.4s; }
+
+/* botón agregar tarea */
+.btn-agregar-tarea {
+  width: 100%;
+  background: none;
+  border: 1px dashed var(--borde2);
+  color: var(--tenue);
+  padding: 9px;
+  border-radius: var(--r);
+  cursor: pointer;
+  font-size: 13px;
+  font-family: inherit;
+  transition: all 0.15s;
+  margin-top: 4px;
+}
+
+.btn-agregar-tarea:hover { border-color: var(--violeta-l); color: var(--violeta-l); background: rgba(124,58,237,0.06); }
+
+/* ─────────────────────────────────────
+   PANEL LATERAL DE TAREA (DRAWER)
+───────────────────────────────────── */
+.drawer-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 150;
+  backdrop-filter: blur(3px);
+  animation: fadein 0.18s ease;
+}
+
+.drawer-overlay.abierto { display: flex; justify-content: flex-end; }
+
+@keyframes fadein { from { opacity:0; } to { opacity:1; } }
+
+.drawer {
+  width: 540px;
+  max-width: 96vw;
+  height: 100%;
+  background: var(--sup);
+  border-left: 1px solid var(--borde2);
+  display: flex;
+  flex-direction: column;
+  animation: slideIn 0.22s ease;
+  overflow-y: auto;
+}
+
+@keyframes slideIn { from { transform: translateX(30px); opacity:0; } to { transform: translateX(0); opacity:1; } }
+
+.drawer-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--borde);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  position: sticky;
+  top: 0;
+  background: var(--sup);
+  z-index: 1;
+}
+
+.drawer-titulo { font-size: 18px; font-weight: 700; line-height: 1.3; max-width: 420px; }
+
+.btn-cerrar {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  color: var(--suave);
+  width: 30px; height: 30px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+.btn-cerrar:hover { background: var(--borde); color: var(--texto); }
+
+.drawer-cuerpo { padding: 20px 24px; flex: 1; }
+
+/* Campos de info de la tarea */
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.info-campo {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: var(--r);
+  padding: 12px 14px;
+}
+
+.info-campo label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--suave);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 6px;
+}
+
+.info-campo .valor {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.info-campo select,
+.info-campo input[type="text"] {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+}
+
+.info-campo select option { background: var(--tarjeta); }
+
+.drawer-desc {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: var(--r);
+  padding: 14px;
+  margin-bottom: 20px;
+}
+
+.drawer-desc label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--suave);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.drawer-desc textarea {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--texto);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  resize: none;
+  min-height: 70px;
+  line-height: 1.55;
+}
+
+/* Sección ENTREGA */
+.entrega-seccion { margin-bottom: 20px; }
+
+.entrega-titulo {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--suave);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.entrega-opciones { display: flex; flex-direction: column; gap: 6px; }
+
+.entrega-opcion {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: var(--r);
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+
+.entrega-opcion:hover { border-color: var(--borde2); }
+
+.entrega-btn {
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--cian);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  padding: 12px 16px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.15s;
+}
+
+.entrega-btn:hover { background: rgba(6,182,212,0.05); }
+
+.entrega-btn .flecha {
+  margin-left: auto;
+  font-size: 12px;
+  transition: transform 0.2s;
+  color: var(--tenue);
+}
+
+.entrega-btn.abierta .flecha { transform: rotate(180deg); }
+
+.entrega-panel {
+  display: none;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--borde);
+  animation: entrar 0.18s ease;
+}
+
+.entrega-panel.visible { display: block; }
+
+/* Editor de texto simple */
+.editor-texto {
+  width: 100%;
+  min-height: 100px;
+  background: var(--fondo);
+  border: 1px solid var(--borde2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--texto);
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+  line-height: 1.55;
+  transition: border-color 0.15s;
+}
+
+.editor-texto:focus { border-color: var(--cian); }
+
+/* Zona de archivos */
+.zona-archivos {
+  border: 2px dashed var(--borde2);
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+}
+
+.zona-archivos:hover, .zona-archivos.sobre {
+  border-color: var(--cian);
+  background: rgba(6,182,212,0.06);
+}
+
+.zona-archivos input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.zona-archivos .archivo-ico { font-size: 24px; margin-bottom: 6px; display: block; }
+.zona-archivos p { font-size: 13px; color: var(--suave); }
+.zona-archivos p strong { color: var(--cian); }
+
+.lista-archivos-cargados {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.archivo-item {
+  background: var(--fondo);
+  border: 1px solid var(--borde2);
+  border-radius: 7px;
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  animation: aparecer 0.18s ease;
+}
+
+.archivo-item .archivo-nombre { flex: 1; color: var(--texto); }
+.archivo-item .archivo-tamano { color: var(--tenue); }
+
+.btn-guardar-entrega {
+  margin-top: 12px;
+  background: linear-gradient(135deg, var(--cian), #0891b2);
+  color: #fff;
+  border: none;
+  padding: 9px 20px;
+  border-radius: var(--r);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+.btn-guardar-entrega:hover { opacity: 0.88; }
+
+/* ─────────────────────────────────────
+   MODAL DE NUEVA TAREA
+───────────────────────────────────── */
+.modal-fondo {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.65);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+
+.modal-fondo.abierto { display: flex; animation: fadein 0.18s ease; }
+
+.modal {
+  background: var(--sup);
+  border: 1px solid var(--borde2);
+  border-radius: var(--r2);
+  padding: 28px;
+  width: 100%;
+  max-width: 460px;
+  animation: subir 0.2s ease;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+
+@keyframes subir { from { transform:translateY(12px) scale(0.98); opacity:0; } to { transform:translateY(0) scale(1); opacity:1; } }
+
+.modal-titulo { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+
+.campo { margin-bottom: 14px; }
+
+.campo label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--suave);
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  margin-bottom: 6px;
+}
+
+.campo input,
+.campo textarea,
+.campo select {
+  width: 100%;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  color: var(--texto);
+  border-radius: 9px;
+  padding: 10px 13px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.campo input:focus,
+.campo textarea:focus,
+.campo select:focus {
+  border-color: var(--violeta-l);
+  box-shadow: 0 0 0 3px rgba(124,58,237,0.15);
+}
+
+.campo textarea { resize: vertical; min-height: 72px; }
+.campo select option { background: var(--tarjeta); }
+
+.fila-doble { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.modal-pies {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* ─────────────────────────────────────
+   EQUIPO
+───────────────────────────────────── */
+.equipo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.miembro-card {
+  background: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: var(--r2);
+  padding: 22px 18px;
+  text-align: center;
+  transition: all 0.18s;
+}
+
+.miembro-card:hover {
+  border-color: var(--violeta-l);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(124,58,237,0.15);
+}
+
+.miembro-avatar-g {
+  width: 58px; height: 58px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 700; color: #fff;
+  margin: 0 auto 12px;
+  border: 3px solid var(--borde);
+  position: relative;
+  transition: border-color 0.18s;
+}
+
+.miembro-card:hover .miembro-avatar-g { border-color: var(--violeta-l); }
+
+.punto-online {
+  width: 11px; height: 11px;
+  background: var(--verde);
+  border-radius: 50%;
+  border: 2px solid var(--sup);
+  position: absolute;
+  bottom: 2px; right: 2px;
+}
+
+.miembro-nombre { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+.miembro-rol    { font-size: 12px; color: var(--suave); margin-bottom: 14px; }
+
+.miembro-stats {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borde);
+}
+
+.m-stat strong { display: block; font-size: 20px; font-weight: 800; color: var(--cian); }
+.m-stat span   { font-size: 11px; color: var(--tenue); }
+
+/* ─────────────────────────────────────
+   REPORTES / PROGRESO
+───────────────────────────────────── */
+.progreso-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.item-prog {
+  background: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: var(--r);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ip-info { flex: 1; min-width: 0; }
+.ip-nombre { font-size: 14px; font-weight: 600; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ip-meta   { font-size: 12px; color: var(--suave); }
+.ip-barra  { width: 120px; }
+.barra-fin { background: var(--borde); border-radius: 3px; height: 5px; overflow: hidden; }
+.barra-fin-fill { height: 100%; border-radius: 3px; }
+.ip-estado { font-size: 12px; font-weight: 700; min-width: 88px; text-align: right; }
+
+/* ─────────────────────────────────────
+   SPRINTS
+───────────────────────────────────── */
+.sprints-lista { display: flex; flex-direction: column; gap: 12px; }
+
+.sprint-card {
+  background: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: var(--r2);
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  transition: all 0.18s;
+}
+
+.sprint-card:hover { border-color: var(--borde2); transform: translateX(3px); }
+
+.sprint-num { font-size: 26px; font-weight: 800; color: var(--borde2); min-width: 40px; }
+.sprint-datos { flex: 1; }
+.sprint-nombre { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+.sprint-fechas { font-size: 12px; color: var(--suave); margin-bottom: 8px; }
+.sprint-barra-f { background: var(--borde); border-radius: 4px; height: 5px; overflow: hidden; }
+.sprint-barra-r {
+  height: 100%; border-radius: 4px;
+  background: linear-gradient(90deg, var(--violeta), var(--cian));
+  transition: width 0.5s;
+}
+.sprint-pct-txt { font-size: 11px; color: var(--tenue); margin-top: 4px; }
+
+.sprint-estado {
+  font-size: 12px; font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 20px;
+  min-width: 84px;
+  text-align: center;
+}
+
+.e-activo    { background: rgba(16,185,129,0.12);  color: var(--verde);    border: 1px solid rgba(16,185,129,0.25); }
+.e-cerrado   { background: rgba(71,85,105,0.18);   color: var(--tenue);   border: 1px solid var(--borde); }
+.e-pendiente { background: rgba(245,158,11,0.12);  color: var(--amarillo); border: 1px solid rgba(245,158,11,0.25); }
+
+/* ─────────────────────────────────────
+   CHAT
+───────────────────────────────────── */
+.chat-layout {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 14px;
+  height: 600px;
+}
+
+.chat-canales {
+  background: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: var(--r2);
+  padding: 14px 8px;
+}
+
+.chat-canales-titulo {
+  font-size: 10px; font-weight: 700; color: var(--tenue);
+  text-transform: uppercase; letter-spacing: 1px;
+  padding: 0 8px; margin-bottom: 8px;
+}
+
+.canal-item {
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--suave);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  transition: all 0.13s;
+}
+
+.canal-item:hover { background: rgba(255,255,255,0.04); color: var(--texto); }
+.canal-item.activo { background: rgba(124,58,237,0.18); color: var(--violeta-l); font-weight: 600; }
+
+.chat-principal {
+  background: var(--sup);
+  border: 1px solid var(--borde);
+  border-radius: var(--r2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chat-cabecera {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--borde);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.punto-verde { width: 8px; height: 8px; background: var(--verde); border-radius: 50%; }
+
+.chat-mensajes {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--borde) transparent;
+}
+
+.mensaje { display: flex; gap: 10px; }
+
+.msg-av {
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff;
+  flex-shrink: 0;
+}
+
+.msg-av.redondo { border-radius: 50%; }
+
+.msg-meta { font-size: 12px; font-weight: 700; margin-bottom: 4px; display: flex; align-items: baseline; gap: 6px; }
+.msg-hora { font-size: 11px; font-weight: 400; color: var(--tenue); }
+
+.msg-burbuja {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 2px 10px 10px 10px;
+  padding: 9px 13px;
+  font-size: 14px;
+  line-height: 1.5;
+  display: inline-block;
+  max-width: 460px;
+}
+
+.msg-burbuja.propio {
+  background: rgba(124,58,237,0.18);
+  border-color: rgba(124,58,237,0.3);
+  border-radius: 10px 2px 10px 10px;
+}
+
+.chat-entrada {
+  padding: 12px 16px;
+  border-top: 1px solid var(--borde);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.chat-input {
+  flex: 1;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  color: var(--texto);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.chat-input:focus {
+  border-color: var(--violeta-l);
+  box-shadow: 0 0 0 3px rgba(124,58,237,0.15);
+}
+
+/* ─────────────────────────────────────
+   TOAST
+───────────────────────────────────── */
+#toast {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  padding: 11px 18px;
+  border-radius: var(--r);
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 999;
+  transform: translateY(60px);
+  opacity: 0;
+  transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+#toast.ver { transform: translateY(0); opacity: 1; }
+#toast.ok    { background: rgba(16,185,129,0.95);  color: #fff; box-shadow: 0 6px 20px rgba(16,185,129,0.3); }
+#toast.error { background: rgba(239,68,68,0.95);   color: #fff; box-shadow: 0 6px 20px rgba(239,68,68,0.3); }
+#toast.info  { background: rgba(124,58,237,0.95);  color: #fff; box-shadow: 0 6px 20px rgba(124,58,237,0.3); }
+
+/* scrollbar global */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--borde); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--borde2); }
+
+/* Sprint actual en sidebar – número y fechas */
+.sb-sprint-prog { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.sb-sprint-pct2 { font-size: 13px; font-weight: 700; color: var(--cian); }
+</style>
+</head>
+<body>
+
+<!-- ════ SIDEBAR ════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icono">⚡</div>
+    <div class="logo-texto"><span class="v">Flow</span><span class="b">Board</span></div>
+  </div>
+
+  <div class="nav-seccion">
+    <div class="nav-etiqueta">Principal</div>
+    <button class="nav-btn activo" onclick="irA('panel', this)">
+      <span class="ico">🏠</span> Panel de control
+    </button>
+    <button class="nav-btn" onclick="irA('tareas', this)">
+      <span class="ico">📋</span> Mis tareas
+    </button>
+    <button class="nav-btn" onclick="irA('reportes', this)">
+      <span class="ico">📊</span> Reportes
+    </button>
+  </div>
+
+  <div class="nav-seccion">
+    <div class="nav-etiqueta">Proyecto</div>
+    <button class="nav-btn" onclick="irA('sprints', this)">
+      <span class="ico">🚀</span> Sprint actual
+    </button>
+    <button class="nav-btn" onclick="irA('equipo', this)">
+      <span class="ico">👥</span> Equipo
+    </button>
+    <button class="nav-btn" onclick="irA('chat', this)">
+      <span class="ico">💬</span> Chat
+    </button>
+  </div>
+
+  <div style="flex:1"></div>
+
+  <div class="sidebar-sprint">
+    <div class="sb-sprint-etiqueta">Sprint activo</div>
+    <div class="sb-sprint-nombre" id="sb-nombre">Sprint 2</div>
+    <div class="sb-sprint-fechas">
+      <span id="sb-inicio">15 Jun</span>
+      <span id="sb-fin">28 Jun</span>
+    </div>
+    <div class="barra-mini">
+      <div class="barra-mini-fill" id="sb-barra" style="width:65%"></div>
+    </div>
+    <div class="sb-sprint-prog">
+      <span></span>
+      <span class="sb-sprint-pct2" id="sb-pct">65%</span>
+    </div>
+  </div>
+
+  <div class="sidebar-usuario">
+    <div class="usuario-avatar">JS</div>
+    <div class="usuario-info">
+      <div class="nombre">Juan Sierra</div>
+      <div class="rol">Líder del proyecto</div>
+    </div>
+  </div>
+</aside>
+
+<!-- ════ MAIN ════ -->
+<div class="main">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-fondo"><canvas id="canvas-nodos"></canvas></div>
+    <div class="header-titulo" id="header-titulo">🏠 Panel de control</div>
+    <div class="header-derecha">
+      <div class="sprint-chip" id="sprint-chip">Sprint 2 · activo</div>
+      <button class="btn" onclick="abrirModalTarea()" id="btn-nueva-header">+ Nueva tarea</button>
+    </div>
+  </header>
+
+  <div class="contenido">
+
+    <!-- ── PANEL DE CONTROL ── -->
+    <div class="seccion visible" id="sec-panel">
+      <div class="cabecera-flex" style="margin-bottom:24px">
+        <div>
+          <div class="seccion-titulo">Panel de control</div>
+          <div class="seccion-sub" style="margin-bottom:0">Resumen general del proyecto</div>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="stats-grid"></div>
+
+      <div style="font-size:16px;font-weight:700;margin-bottom:14px">Tablero Kanban</div>
+      <div class="kanban" id="kanban-panel"></div>
+    </div>
+
+    <!-- ── MIS TAREAS (tablero completo) ── -->
+    <div class="seccion" id="sec-tareas">
+      <div class="cabecera-flex" style="margin-bottom:24px">
+        <div>
+          <div class="seccion-titulo">Mis tareas</div>
+          <div class="seccion-sub" style="margin-bottom:0">Todas las tareas del proyecto organizadas</div>
+        </div>
+        <button class="btn" onclick="abrirModalTarea()">+ Nueva tarea</button>
+      </div>
+      <div class="kanban" id="kanban-tareas"></div>
+    </div>
+
+    <!-- ── REPORTES ── -->
+    <div class="seccion" id="sec-reportes">
+      <div class="seccion-titulo">Reportes</div>
+      <div class="seccion-sub">Avance detallado por tarea y por miembro</div>
+      <div class="progreso-grid" id="stats-reporte"></div>
+      <div style="font-size:15px;font-weight:700;margin-bottom:12px">Avance por tarea</div>
+      <div id="lista-progreso"></div>
+    </div>
+
+    <!-- ── SPRINT ACTUAL ── -->
+    <div class="seccion" id="sec-sprints">
+      <div class="cabecera-flex" style="margin-bottom:24px">
+        <div>
+          <div class="seccion-titulo">Sprints del proyecto</div>
+          <div class="seccion-sub" style="margin-bottom:0">Ciclos de trabajo iterativos</div>
+        </div>
+        <button class="btn" onclick="abrirModalSprint()">+ Nuevo sprint</button>
+      </div>
+      <div class="sprints-lista" id="lista-sprints"></div>
+    </div>
+
+    <!-- ── EQUIPO ── -->
+    <div class="seccion" id="sec-equipo">
+      <div class="cabecera-flex" style="margin-bottom:24px">
+        <div>
+          <div class="seccion-titulo">Equipo del proyecto</div>
+          <div class="seccion-sub" style="margin-bottom:0">Miembros conectados y sus avances</div>
+        </div>
+        <button class="btn" onclick="abrirModalMiembro()">+ Agregar miembro</button>
+      </div>
+      <div class="equipo-grid" id="equipo-grid"></div>
+    </div>
+
+    <!-- ── CHAT ── -->
+    <div class="seccion" id="sec-chat">
+      <div class="seccion-titulo">Canal de colaboración</div>
+      <div class="seccion-sub">Comunícate con tu equipo en tiempo real</div>
+      <div class="chat-layout">
+        <div class="chat-canales">
+          <div class="chat-canales-titulo">Canales</div>
+          <div class="canal-item activo" onclick="cambiarCanal('general',this)"># general</div>
+          <div class="canal-item" onclick="cambiarCanal('diseño',this)"># diseño</div>
+          <div class="canal-item" onclick="cambiarCanal('bugs',this)"># bugs</div>
+          <div class="canal-item" onclick="cambiarCanal('reuniones',this)"># reuniones</div>
+          <div class="canal-item" onclick="cambiarCanal('datos',this)"># datos</div>
+        </div>
+        <div class="chat-principal">
+          <div class="chat-cabecera">
+            <div class="punto-verde"></div>
+            <span id="chat-canal-titulo"># general</span>
+          </div>
+          <div class="chat-mensajes" id="chat-mensajes"></div>
+          <div class="chat-entrada">
+            <input class="chat-input" id="chat-input" placeholder="Escribe algo para el equipo..."
+                   onkeydown="if(event.key==='Enter') enviarMensaje()"/>
+            <button class="btn" onclick="enviarMensaje()">Enviar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- fin contenido -->
+</div><!-- fin main -->
+
+<!-- ════ DRAWER DETALLE DE TAREA ════ -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="cerrarDrawer(event)">
+  <div class="drawer" id="drawer">
+    <div class="drawer-header">
+      <div class="drawer-titulo" id="drawer-titulo">Nombre de la tarea</div>
+      <button class="btn-cerrar" onclick="cerrarDrawerBtn()">✕</button>
+    </div>
+    <div class="drawer-cuerpo">
+
+      <!-- Grid de campos -->
+      <div class="info-grid">
+        <div class="info-campo">
+          <label>Estado / Columna</label>
+          <select id="d-estado" onchange="actualizarTareaDesdeDrawer()">
+            <option value="pendiente">Pendiente</option>
+            <option value="progreso">En progreso</option>
+            <option value="revision">En revisión</option>
+            <option value="listo">Listo ✓</option>
+          </select>
+        </div>
+        <div class="info-campo">
+          <label>Prioridad</label>
+          <select id="d-prioridad" onchange="actualizarTareaDesdeDrawer()">
+            <option value="alta">🔴 Alta</option>
+            <option value="media">🟡 Media</option>
+            <option value="baja">🟢 Baja</option>
+          </select>
+        </div>
+        <div class="info-campo">
+          <label>Asignar a</label>
+          <select id="d-asignado" onchange="actualizarTareaDesdeDrawer()"></select>
+        </div>
+        <div class="info-campo">
+          <label>Área</label>
+          <select id="d-area" onchange="actualizarTareaDesdeDrawer()">
+            <option value="backend">⚙️ Backend</option>
+            <option value="frontend">🖥️ Frontend</option>
+            <option value="ia-ml">🤖 IA / ML</option>
+            <option value="datos">📊 Datos</option>
+            <option value="documentacion">📄 Documentación</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Descripción -->
+      <div class="drawer-desc">
+        <label>Descripción</label>
+        <textarea id="d-descripcion" placeholder="Describe qué hay que hacer..." onchange="actualizarTareaDesdeDrawer()"></textarea>
+      </div>
+
+      <!-- ENTREGA -->
+      <div class="entrega-seccion">
+        <div class="entrega-titulo">ENTREGA</div>
+        <div class="entrega-opciones">
+
+          <!-- Crear entrega -->
+          <div class="entrega-opcion">
+            <button class="entrega-btn" onclick="toggleEntrega('panel-crear')">
+              📝 Crear entrega
+              <span class="flecha" id="flecha-crear">▼</span>
+            </button>
+            <div class="entrega-panel" id="panel-crear">
+              <p style="font-size:12px;color:var(--suave);margin-bottom:8px">Escribe o pega el contenido de tu entrega:</p>
+              <textarea class="editor-texto" id="texto-entrega" placeholder="Describe la entrega, incluye links, notas o cualquier información relevante..."></textarea>
+              <button class="btn-guardar-entrega" onclick="guardarEntregaTexto()">Guardar entrega</button>
+              <div id="entrega-guardada" style="display:none;margin-top:10px;padding:10px 12px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);border-radius:8px;font-size:13px;color:var(--verde)">
+                ✓ Entrega guardada correctamente
+              </div>
+            </div>
+          </div>
+
+          <!-- Cargar archivos -->
+          <div class="entrega-opcion">
+            <button class="entrega-btn" onclick="toggleEntrega('panel-archivos')">
+              📎 Cargar archivos
+              <span class="flecha" id="flecha-archivos">▼</span>
+            </button>
+            <div class="entrega-panel" id="panel-archivos">
+              <div class="zona-archivos" id="zona-archivos"
+                   ondragover="event.preventDefault();this.classList.add('sobre')"
+                   ondragleave="this.classList.remove('sobre')"
+                   ondrop="manejarArchivosSoltados(event)">
+                <input type="file" multiple onchange="manejarArchivosSeleccionados(event)"/>
+                <span class="archivo-ico">📂</span>
+                <p><strong>Adjuntar archivos</strong></p>
+                <p>Arrastra aquí o haz clic en <strong>Buscar en archivos locales</strong></p>
+              </div>
+              <div class="lista-archivos-cargados" id="lista-archivos"></div>
+            </div>
+          </div>
+
+          <!-- Añadir comentarios -->
+          <div class="entrega-opcion">
+            <button class="entrega-btn" onclick="toggleEntrega('panel-comentarios')">
+              💬 Añadir comentarios
+              <span class="flecha" id="flecha-comentarios">▼</span>
+            </button>
+            <div class="entrega-panel" id="panel-comentarios">
+              <textarea class="editor-texto" id="texto-comentario" placeholder="Escribe un comentario sobre esta tarea..." style="min-height:80px"></textarea>
+              <button class="btn-guardar-entrega" onclick="agregarComentario()">Publicar comentario</button>
+              <div id="lista-comentarios" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div><!-- fin drawer-cuerpo -->
+  </div><!-- fin drawer -->
+</div><!-- fin drawer-overlay -->
+
+<!-- ════ MODAL NUEVA/EDITAR TAREA ════ -->
+<div class="modal-fondo" id="modal-tarea">
+  <div class="modal">
+    <div class="modal-titulo" id="modal-tarea-titulo">Nueva tarea</div>
+    <div class="campo">
+      <label>Nombre de la tarea</label>
+      <input type="text" id="mt-nombre" placeholder="Ej: Diseñar pantalla de login"/>
+    </div>
+    <div class="campo">
+      <label>Descripción</label>
+      <textarea id="mt-desc" placeholder="¿Qué hay que hacer?"></textarea>
+    </div>
+    <div class="fila-doble">
+      <div class="campo">
+        <label>Prioridad</label>
+        <select id="mt-prioridad">
+          <option value="alta">🔴 Alta</option>
+          <option value="media" selected>🟡 Media</option>
+          <option value="baja">🟢 Baja</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label>Área</label>
+        <select id="mt-area">
+          <option value="backend">⚙️ Backend</option>
+          <option value="frontend">🖥️ Frontend</option>
+          <option value="ia-ml">🤖 IA / ML</option>
+          <option value="datos">📊 Datos</option>
+          <option value="documentacion">📄 Documentación</option>
+        </select>
+      </div>
+    </div>
+    <div class="fila-doble">
+      <div class="campo">
+        <label>Asignar a</label>
+        <select id="mt-asignado"></select>
+      </div>
+      <div class="campo">
+        <label>Estado inicial</label>
+        <select id="mt-estado">
+          <option value="pendiente">Pendiente</option>
+          <option value="progreso">En progreso</option>
+          <option value="revision">En revisión</option>
+          <option value="listo">Listo</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-pies">
+      <button class="btn-ghost" onclick="cerrarModal('modal-tarea')">Cancelar</button>
+      <button class="btn" onclick="guardarTarea()">Guardar tarea</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL NUEVO MIEMBRO ════ -->
+<div class="modal-fondo" id="modal-miembro">
+  <div class="modal">
+    <div class="modal-titulo">Agregar miembro</div>
+    <div class="campo">
+      <label>Nombre completo</label>
+      <input type="text" id="mm-nombre" placeholder="Ej: Valentina Torres"/>
+    </div>
+    <div class="campo">
+      <label>Rol en el proyecto</label>
+      <input type="text" id="mm-rol" placeholder="Ej: Desarrolladora full-stack"/>
+    </div>
+    <div class="modal-pies">
+      <button class="btn-ghost" onclick="cerrarModal('modal-miembro')">Cancelar</button>
+      <button class="btn" onclick="guardarMiembro()">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL NUEVO SPRINT ════ -->
+<div class="modal-fondo" id="modal-sprint">
+  <div class="modal">
+    <div class="modal-titulo">Crear sprint</div>
+    <div class="campo">
+      <label>Nombre</label>
+      <input type="text" id="ms-nombre" placeholder="Ej: Sprint 4 — Pruebas"/>
+    </div>
+    <div class="fila-doble">
+      <div class="campo">
+        <label>Inicio</label>
+        <input type="date" id="ms-inicio"/>
+      </div>
+      <div class="campo">
+        <label>Cierre</label>
+        <input type="date" id="ms-fin"/>
+      </div>
+    </div>
+    <div class="modal-pies">
+      <button class="btn-ghost" onclick="cerrarModal('modal-sprint')">Cancelar</button>
+      <button class="btn" onclick="guardarSprint()">Crear sprint</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════
+   DATOS DE LA APLICACIÓN
+══════════════════════════════════════ */
+
+var colores = ['#7c3aed','#06b6d4','#10b981','#f59e0b','#ef4444','#ec4899','#8b5cf6','#0891b2'];
+
+var areas = {
+  'backend':       { etiqueta: 'BACKEND',       icono: '⚙️',  color: '#7c3aed' },
+  'frontend':      { etiqueta: 'FRONTEND',      icono: '🖥️',  color: '#06b6d4' },
+  'ia-ml':         { etiqueta: 'IA / ML',        icono: '🤖',  color: '#a855f7' },
+  'datos':         { etiqueta: 'DATOS',          icono: '📊',  color: '#f59e0b' },
+  'documentacion': { etiqueta: 'DOCUMENTACIÓN',  icono: '📄',  color: '#10b981' },
+};
+
+var miembros = [
+  { id: 1, nombre: 'Carlos Ramírez', iniciales: 'CR', rol: 'Desarrollador backend',   color: colores[0] },
+  { id: 2, nombre: 'Ana Martínez',   iniciales: 'AM', rol: 'Científica de datos',      color: colores[1] },
+  { id: 3, nombre: 'Diego Gómez',    iniciales: 'DG', rol: 'Ingeniero de datos',       color: colores[2] },
+  { id: 4, nombre: 'Laura Pérez',    iniciales: 'LP', rol: 'Desarrolladora frontend',  color: colores[3] },
+  { id: 5, nombre: 'Juan Sierra',    iniciales: 'JS', rol: 'Líder del proyecto',        color: colores[4] },
+];
+
+var tareas = [
+  { id: 1, nombre: 'API REST para el modelo',         descripcion: 'Exponer el modelo de IA mediante endpoints RESTful con autenticación JWT.',       area: 'backend',       prioridad: 'alta',  asignado: 1, estado: 'pendiente', entregaTexto: '', comentarios: [], archivos: [] },
+  { id: 2, nombre: 'Dashboard interactivo',            descripcion: 'Visualizar métricas en tiempo real usando gráficas dinámicas con D3.js.',           area: 'frontend',      prioridad: 'media', asignado: 4, estado: 'pendiente', entregaTexto: '', comentarios: [], archivos: [] },
+  { id: 3, nombre: 'Funciones algebraicas',            descripcion: 'Implementar módulo de álgebra lineal para el pipeline de transformación de datos.',  area: 'datos',         prioridad: 'baja',  asignado: 3, estado: 'pendiente', entregaTexto: '', comentarios: [], archivos: [] },
+  { id: 4, nombre: 'Entrenar modelo de clasificación', descripcion: 'Implementar y optimizar un clasificador usando scikit-learn y validación cruzada.',  area: 'ia-ml',         prioridad: 'alta',  asignado: 2, estado: 'progreso',  entregaTexto: '', comentarios: [], archivos: [] },
+  { id: 5, nombre: 'Diseñar pipeline de datos',        descripcion: 'Crear flujo de limpieza y transformación de datos con Apache Spark.',               area: 'datos',         prioridad: 'media', asignado: 4, estado: 'progreso',  entregaTexto: '', comentarios: [], archivos: [] },
+  { id: 6, nombre: 'Documentar arquitectura',          descripcion: 'Escribir la documentación técnica del sistema con diagramas UML y ADR.',            area: 'documentacion', prioridad: 'baja',  asignado: 3, estado: 'revision', entregaTexto: '', comentarios: [], archivos: [] },
+  { id: 7, nombre: 'Pruebas de integración',           descripcion: 'Validar que todos los módulos funcionen correctamente en conjunto.',                 area: 'backend',       prioridad: 'alta',  asignado: 1, estado: 'listo',    entregaTexto: '', comentarios: [], archivos: [] },
+  { id: 8, nombre: 'Análisis exploratorio',            descripcion: 'EDA completo del conjunto de datos de entrenamiento con pandas y seaborn.',          area: 'ia-ml',         prioridad: 'media', asignado: 2, estado: 'listo',    entregaTexto: '', comentarios: [], archivos: [] },
+];
+
+var sprints = [
+  { id: 1, nombre: 'Sprint 1 — Diseño base',       inicio: '2026-05-01', fin: '2026-05-14', estado: 'cerrado',   avance: 100 },
+  { id: 2, nombre: 'Sprint 2 — Funcionalidades',    inicio: '2026-06-15', fin: '2026-06-28', estado: 'activo',    avance: 65  },
+  { id: 3, nombre: 'Sprint 3 — Pruebas y pulido',   inicio: '2026-06-29', fin: '2026-07-12', estado: 'pendiente', avance: 0   },
+];
+
+var mensajesChat = {
+  general:   [
+    { autor:'Carlos Ramírez', ini:'CR', color:colores[0], texto:'Hola equipo 👋 no olviden la reunión diaria de hoy.',            hora:'08:30', propio:false },
+    { autor:'Laura Pérez',    ini:'LP', color:colores[3], texto:'Ya terminé el componente kanban con drag & drop.',                hora:'09:15', propio:false },
+    { autor:'Diego Gómez',    ini:'DG', color:colores[2], texto:'Subí los cambios de la API al repositorio.',                     hora:'10:02', propio:false },
+    { autor:'Ana Martínez',   ini:'AM', color:colores[1], texto:'Los mockups actualizados están en la carpeta compartida.',       hora:'10:45', propio:false },
+  ],
+  'diseño':    [],
+  bugs:        [],
+  reuniones:   [],
+  datos:       [],
+};
+
+/* variables de control */
+var canalActual   = 'general';
+var tareaEditandoId = null;
+var tareaDrawerId   = null;
+var idArrastrado    = null;
+
+/* ══════════════════════════════════════
+   NAVEGACIÓN
+══════════════════════════════════════ */
+
+var titulos = {
+  panel:    '🏠 Panel de control',
+  tareas:   '📋 Mis tareas',
+  reportes: '📊 Reportes',
+  sprints:  '🚀 Sprint actual',
+  equipo:   '👥 Equipo',
+  chat:     '💬 Canal de colaboración',
+};
+
+function irA(seccion, boton) {
+  document.querySelectorAll('.seccion').forEach(function(s){ s.classList.remove('visible'); });
+  document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.remove('activo'); });
+  document.getElementById('sec-' + seccion).classList.add('visible');
+  boton.classList.add('activo');
+  document.getElementById('header-titulo').textContent = titulos[seccion];
+
+  if (seccion === 'panel')    { pintarStats(); pintarKanban('kanban-panel'); }
+  if (seccion === 'tareas')   pintarKanban('kanban-tareas');
+  if (seccion === 'reportes') pintarReportes();
+  if (seccion === 'sprints')  pintarSprints();
+  if (seccion === 'equipo')   pintarEquipo();
+  if (seccion === 'chat')     pintarChat();
+}
+
+/* ══════════════════════════════════════
+   PANEL DE CONTROL — STATS
+══════════════════════════════════════ */
+
+function pintarStats() {
+  var total    = tareas.length;
+  var listas   = tareas.filter(function(t){ return t.estado === 'listo'; }).length;
+  var prog     = tareas.filter(function(t){ return t.estado === 'progreso'; }).length;
+  var activos  = miembros.length;
+
+  document.getElementById('stats-grid').innerHTML =
+    crearStat('TOTAL DE TAREAS',    '📋', total,   '↑ ' + total + ' en el proyecto', '#7c3aed') +
+    crearStat('COMPLETADAS',        '✅', listas,  '↑ Buen ritmo',                    '#10b981') +
+    crearStat('EN PROGRESO',        '⚡', prog,    '→ En curso',                      '#f59e0b') +
+    crearStat('MIEMBROS ACTIVOS',   '👥', activos, '↑ Equipo completo',               '#06b6d4');
+}
+
+function crearStat(label, ico, num, sub, color) {
+  return '<div class="stat-card">' +
+    '<div class="stat-resplandor" style="background:' + color + '"></div>' +
+    '<div class="stat-label">' + label + '<span class="stat-ico">' + ico + '</span></div>' +
+    '<div class="stat-num" style="color:' + color + '">' + num + '</div>' +
+    '<div class="stat-sub">' + sub + '</div>' +
+  '</div>';
+}
+
+/* ══════════════════════════════════════
+   TABLERO KANBAN
+══════════════════════════════════════ */
+
+var columnasDef = [
+  { id: 'pendiente', nombre: 'Pendiente',   puntoColor: 'var(--tenue)' },
+  { id: 'progreso',  nombre: 'En progreso', puntoColor: 'var(--cian)'  },
+  { id: 'revision',  nombre: 'En revisión', puntoColor: 'var(--amarillo)' },
+  { id: 'listo',     nombre: 'Listo ✓',     puntoColor: 'var(--verde)' },
+];
+
+function pintarKanban(contenedorId) {
+  var contenedor = document.getElementById(contenedorId);
+  contenedor.innerHTML = columnasDef.map(function(col) {
+    var tareasCol = tareas.filter(function(t){ return t.estado === col.id; });
+    return '<div class="columna">' +
+      '<div class="col-header">' +
+        '<div class="col-nombre">' +
+          '<div class="col-punto" style="background:' + col.puntoColor + '"></div>' +
+          col.nombre +
+        '</div>' +
+        '<span class="col-cnt">' + tareasCol.length + '</span>' +
+      '</div>' +
+      '<div class="zona-drop" id="' + contenedorId + '-drop-' + col.id + '"' +
+        ' ondragover="soltar(event)"' +
+        ' ondrop="soltarTarea(event, \'' + col.id + '\', \'' + contenedorId + '\')"' +
+        ' ondragenter="this.classList.add(\'encima\')"' +
+        ' ondragleave="this.classList.remove(\'encima\')">' +
+        tareasCol.map(function(t){ return htmlTarjeta(t, contenedorId); }).join('') +
+      '</div>' +
+      '<button class="btn-agregar-tarea" onclick="abrirModalTarea()">+ Agregar tarea</button>' +
+    '</div>';
+  }).join('');
+
+  /* conectar drag */
+  contenedor.querySelectorAll('.tarjeta').forEach(function(el) {
+    el.addEventListener('dragstart', function(e) {
+      idArrastrado = parseInt(el.dataset.id);
+      el.classList.add('arrastrando');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    el.addEventListener('dragend', function() { el.classList.remove('arrastrando'); });
+  });
+}
+
+function htmlTarjeta(t, ctxId) {
+  var area    = areas[t.area] || areas['backend'];
+  var persona = miembros.find(function(m){ return m.id === t.asignado; });
+  var iniP    = persona ? persona.iniciales : '?';
+  var colorP  = persona ? persona.color : '#555';
+  var pct     = t.estado === 'listo' ? 100 : t.estado === 'progreso' ? 60 : t.estado === 'revision' ? 85 : 0;
+  var barColor= t.estado === 'listo' ? 'var(--verde)' : 'linear-gradient(90deg,var(--violeta),var(--cian))';
+
+  return '<div class="tarjeta" draggable="true" data-id="' + t.id + '" onclick="abrirDrawer(' + t.id + ')">' +
+    '<div class="tarjeta-linea" style="background:' + area.color + '"></div>' +
+    '<div class="tarjeta-cuerpo">' +
+      '<div class="tarjeta-area" style="background:' + area.color + '20;color:' + area.color + '">' +
+        area.icono + ' ' + area.etiqueta +
+      '</div>' +
+      '<div class="tarjeta-nombre">' + t.nombre + '</div>' +
+      '<div class="tarjeta-pie">' +
+        '<span class="etiq-prioridad pr-' + t.prioridad + '">' + t.prioridad + '</span>' +
+        '<div class="avatar-tarea" style="background:' + colorP + '" title="' + (persona ? persona.nombre : '') + '">' + iniP + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="tarjeta-barra"><div class="tarjeta-barra-fill" style="width:' + pct + '%;background:' + barColor + '"></div></div>' +
+  '</div>';
+}
+
+function soltar(e) { e.preventDefault(); }
+
+function soltarTarea(e, nuevoEstado, ctxId) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('encima');
+  if (!idArrastrado) return;
+  var t = tareas.find(function(x){ return x.id === idArrastrado; });
+  if (t) {
+    t.estado = nuevoEstado;
+    pintarKanban(ctxId);
+    /* si el panel también está visible, actualizar */
+    if (ctxId === 'kanban-tareas' && document.getElementById('kanban-panel').innerHTML) pintarKanban('kanban-panel');
+    mostrarToast('Tarea movida a "' + { pendiente:'Pendiente', progreso:'En progreso', revision:'En revisión', listo:'Listo' }[nuevoEstado] + '"', 'ok');
+  }
+  idArrastrado = null;
+}
+
+/* ══════════════════════════════════════
+   MODAL NUEVA / EDITAR TAREA
+══════════════════════════════════════ */
+
+function abrirModalTarea(id) {
+  tareaEditandoId = id || null;
+
+  /* Llenar selector de personas */
+  var sel = document.getElementById('mt-asignado');
+  sel.innerHTML = miembros.map(function(m){
+    return '<option value="' + m.id + '">' + m.nombre + '</option>';
+  }).join('');
+
+  if (id) {
+    var t = tareas.find(function(x){ return x.id === id; });
+    document.getElementById('modal-tarea-titulo').textContent = 'Editar tarea';
+    document.getElementById('mt-nombre').value    = t.nombre;
+    document.getElementById('mt-desc').value      = t.descripcion;
+    document.getElementById('mt-prioridad').value = t.prioridad;
+    document.getElementById('mt-area').value      = t.area;
+    document.getElementById('mt-asignado').value  = t.asignado;
+    document.getElementById('mt-estado').value    = t.estado;
+  } else {
+    document.getElementById('modal-tarea-titulo').textContent = 'Nueva tarea';
+    document.getElementById('mt-nombre').value    = '';
+    document.getElementById('mt-desc').value      = '';
+    document.getElementById('mt-prioridad').value = 'media';
+    document.getElementById('mt-area').value      = 'backend';
+    document.getElementById('mt-estado').value    = 'pendiente';
+  }
+
+  document.getElementById('modal-tarea').classList.add('abierto');
+  setTimeout(function(){ document.getElementById('mt-nombre').focus(); }, 60);
+}
+
+function guardarTarea() {
+  var nombre = document.getElementById('mt-nombre').value.trim();
+  if (!nombre) {
+    mostrarToast('El nombre de la tarea es obligatorio', 'error');
+    document.getElementById('mt-nombre').focus();
+    return;
+  }
+
+  var datos = {
+    nombre:      nombre,
+    descripcion: document.getElementById('mt-desc').value.trim(),
+    prioridad:   document.getElementById('mt-prioridad').value,
+    area:        document.getElementById('mt-area').value,
+    asignado:    parseInt(document.getElementById('mt-asignado').value),
+    estado:      document.getElementById('mt-estado').value,
+  };
+
+  if (tareaEditandoId) {
+    var t = tareas.find(function(x){ return x.id === tareaEditandoId; });
+    Object.assign(t, datos);
+    mostrarToast('Tarea actualizada', 'ok');
+  } else {
+    tareas.push(Object.assign({ id: Date.now(), entregaTexto:'', comentarios:[], archivos:[] }, datos));
+    mostrarToast('Tarea creada ✓', 'ok');
+  }
+
+  cerrarModal('modal-tarea');
+
+  /* ← refrescar los tableros visibles de inmediato */
+  ['kanban-panel','kanban-tareas'].forEach(function(id){
+    if (document.getElementById(id) && document.getElementById(id).innerHTML !== '') {
+      pintarKanban(id);
+    }
+  });
+
+  /* refrescar stats si el panel está visible */
+  if (document.getElementById('sec-panel').classList.contains('visible')) pintarStats();
+}
+
+/* ══════════════════════════════════════
+   DRAWER — DETALLE DE TAREA
+══════════════════════════════════════ */
+
+function abrirDrawer(id) {
+  tareaDrawerId = id;
+  var t = tareas.find(function(x){ return x.id === id; });
+  if (!t) return;
+
+  /* llenar campos */
+  document.getElementById('drawer-titulo').textContent = t.nombre;
+
+  var selA = document.getElementById('d-asignado');
+  selA.innerHTML = miembros.map(function(m){
+    return '<option value="' + m.id + '">' + m.nombre + '</option>';
+  }).join('');
+
+  document.getElementById('d-estado').value    = t.estado;
+  document.getElementById('d-prioridad').value = t.prioridad;
+  document.getElementById('d-asignado').value  = t.asignado;
+  document.getElementById('d-area').value      = t.area;
+  document.getElementById('d-descripcion').value = t.descripcion;
+
+  /* entrega */
+  document.getElementById('texto-entrega').value   = t.entregaTexto || '';
+  document.getElementById('entrega-guardada').style.display = 'none';
+  document.getElementById('lista-archivos').innerHTML = '';
+  document.getElementById('lista-comentarios').innerHTML = '';
+
+  /* archivos guardados */
+  if (t.archivos && t.archivos.length) {
+    t.archivos.forEach(function(a){ agregarItemArchivo(a.nombre, a.tamano); });
+  }
+
+  /* comentarios guardados */
+  if (t.comentarios && t.comentarios.length) {
+    t.comentarios.forEach(function(c){ pintarComentario(c); });
+  }
+
+  /* cerrar paneles de entrega */
+  ['panel-crear','panel-archivos','panel-comentarios'].forEach(function(pid){
+    document.getElementById(pid).classList.remove('visible');
+  });
+  ['flecha-crear','flecha-archivos','flecha-comentarios'].forEach(function(fid){
+    var el = document.getElementById(fid);
+    if (el) el.parentElement.classList.remove('abierta');
+  });
+
+  document.getElementById('drawer-overlay').classList.add('abierto');
+}
+
+function cerrarDrawer(e) {
+  if (e.target === document.getElementById('drawer-overlay')) cerrarDrawerBtn();
+}
+
+function cerrarDrawerBtn() {
+  document.getElementById('drawer-overlay').classList.remove('abierto');
+  tareaDrawerId = null;
+}
+
+function actualizarTareaDesdeDrawer() {
+  if (!tareaDrawerId) return;
+  var t = tareas.find(function(x){ return x.id === tareaDrawerId; });
+  if (!t) return;
+  t.estado      = document.getElementById('d-estado').value;
+  t.prioridad   = document.getElementById('d-prioridad').value;
+  t.asignado    = parseInt(document.getElementById('d-asignado').value);
+  t.area        = document.getElementById('d-area').value;
+  t.descripcion = document.getElementById('d-descripcion').value;
+
+  /* refrescar tableros */
+  ['kanban-panel','kanban-tareas'].forEach(function(id){
+    if (document.getElementById(id) && document.getElementById(id).innerHTML !== '') pintarKanban(id);
+  });
+}
+
+/* ── Paneles de entrega ── */
+
+function toggleEntrega(panelId) {
+  var panel  = document.getElementById(panelId);
+  var abierto = panel.classList.contains('visible');
+
+  /* cerrar todos primero */
+  document.querySelectorAll('.entrega-panel').forEach(function(p){ p.classList.remove('visible'); });
+  document.querySelectorAll('.entrega-btn').forEach(function(b){ b.classList.remove('abierta'); });
+
+  if (!abierto) {
+    panel.classList.add('visible');
+    panel.previousElementSibling.classList.add('abierta');
+  }
+}
+
+function guardarEntregaTexto() {
+  if (!tareaDrawerId) return;
+  var t = tareas.find(function(x){ return x.id === tareaDrawerId; });
+  t.entregaTexto = document.getElementById('texto-entrega').value;
+  document.getElementById('entrega-guardada').style.display = 'block';
+  mostrarToast('Entrega guardada', 'ok');
+  setTimeout(function(){
+    document.getElementById('entrega-guardada').style.display = 'none';
+  }, 3000);
+}
+
+/* ── Archivos ── */
+
+function manejarArchivosSeleccionados(e) {
+  Array.from(e.target.files).forEach(function(archivo){
+    registrarArchivo(archivo);
+  });
+}
+
+function manejarArchivosSoltados(e) {
+  e.preventDefault();
+  document.getElementById('zona-archivos').classList.remove('sobre');
+  Array.from(e.dataTransfer.files).forEach(function(archivo){
+    registrarArchivo(archivo);
+  });
+}
+
+function registrarArchivo(archivo) {
+  if (!tareaDrawerId) return;
+  var t = tareas.find(function(x){ return x.id === tareaDrawerId; });
+  var tamano = formatearTamano(archivo.size);
+  t.archivos.push({ nombre: archivo.name, tamano: tamano });
+  agregarItemArchivo(archivo.name, tamano);
+  mostrarToast('Archivo adjuntado: ' + archivo.name, 'ok');
+}
+
+function agregarItemArchivo(nombre, tamano) {
+  var lista = document.getElementById('lista-archivos');
+  var item  = document.createElement('div');
+  item.className = 'archivo-item';
+  item.innerHTML = '📄 <span class="archivo-nombre">' + nombre + '</span><span class="archivo-tamano">' + tamano + '</span>';
+  lista.appendChild(item);
+}
+
+function formatearTamano(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024*1024)).toFixed(1) + ' MB';
+}
+
+/* ── Comentarios ── */
+
+function agregarComentario() {
+  var texto = document.getElementById('texto-comentario').value.trim();
+  if (!texto) return;
+  if (!tareaDrawerId) return;
+  var t = tareas.find(function(x){ return x.id === tareaDrawerId; });
+  var ahora = new Date();
+  var hora  = ahora.getHours().toString().padStart(2,'0') + ':' + ahora.getMinutes().toString().padStart(2,'0');
+  var comentario = { texto: texto, hora: hora };
+  t.comentarios.push(comentario);
+  pintarComentario(comentario);
+  document.getElementById('texto-comentario').value = '';
+  mostrarToast('Comentario publicado', 'ok');
+}
+
+function pintarComentario(c) {
+  var lista = document.getElementById('lista-comentarios');
+  var div   = document.createElement('div');
+  div.style.cssText = 'background:var(--fondo);border:1px solid var(--borde2);border-radius:8px;padding:10px 12px;font-size:13px;animation:aparecer 0.18s ease';
+  div.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-weight:600;color:var(--violeta-l)">Tú</span><span style="color:var(--tenue);font-size:11px">' + c.hora + '</span></div>' +
+    '<div style="color:var(--texto);line-height:1.5">' + c.texto + '</div>';
+  lista.appendChild(div);
+  lista.scrollTop = lista.scrollHeight;
+}
+
+/* ══════════════════════════════════════
+   EQUIPO
+══════════════════════════════════════ */
+
+function pintarEquipo() {
+  document.getElementById('equipo-grid').innerHTML = miembros.map(function(m){
+    var total = tareas.filter(function(t){ return t.asignado === m.id; }).length;
+    var listas = tareas.filter(function(t){ return t.asignado === m.id && t.estado === 'listo'; }).length;
+    return '<div class="miembro-card">' +
+      '<div class="miembro-avatar-g" style="background:' + m.color + '">' +
+        m.iniciales +
+        '<div class="punto-online"></div>' +
+      '</div>' +
+      '<div class="miembro-nombre">' + m.nombre + '</div>' +
+      '<div class="miembro-rol">' + m.rol + '</div>' +
+      '<div class="miembro-stats">' +
+        '<div class="m-stat"><strong>' + total + '</strong><span>tareas</span></div>' +
+        '<div class="m-stat"><strong>' + listas + '</strong><span>listas</span></div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function abrirModalMiembro() {
+  document.getElementById('mm-nombre').value = '';
+  document.getElementById('mm-rol').value    = '';
+  document.getElementById('modal-miembro').classList.add('abierto');
+  setTimeout(function(){ document.getElementById('mm-nombre').focus(); }, 60);
+}
+
+function guardarMiembro() {
+  var nombre = document.getElementById('mm-nombre').value.trim();
+  if (!nombre) { mostrarToast('El nombre es obligatorio', 'error'); return; }
+  var rol = document.getElementById('mm-rol').value.trim() || 'Miembro del equipo';
+  var ini = nombre.split(' ').map(function(p){ return p[0]; }).join('').slice(0,2).toUpperCase();
+  miembros.push({ id: Date.now(), nombre:nombre, iniciales:ini, rol:rol, color:colores[miembros.length % colores.length] });
+  cerrarModal('modal-miembro');
+  pintarEquipo();
+  mostrarToast(nombre + ' se unió al equipo', 'ok');
+}
+
+/* ══════════════════════════════════════
+   REPORTES
+══════════════════════════════════════ */
+
+function pintarReportes() {
+  var total   = tareas.length;
+  var listas  = tareas.filter(function(t){ return t.estado==='listo'; }).length;
+  var prog    = tareas.filter(function(t){ return t.estado==='progreso'; }).length;
+  var rev     = tareas.filter(function(t){ return t.estado==='revision'; }).length;
+  var pend    = tareas.filter(function(t){ return t.estado==='pendiente'; }).length;
+  var pct     = total ? Math.round(listas/total*100) : 0;
+
+  document.getElementById('stats-reporte').innerHTML =
+    crearStatReport('Progreso general', pct + '%', 'linear-gradient(90deg,var(--violeta),var(--cian))', pct) +
+    crearStatReport('Completadas', listas, 'var(--verde)', total?Math.round(listas/total*100):0) +
+    crearStatReport('En progreso', prog,   'var(--amarillo)', total?Math.round(prog/total*100):0) +
+    crearStatReport('En revisión', rev,    'var(--cian)', total?Math.round(rev/total*100):0) +
+    crearStatReport('Pendientes',  pend,   'var(--tenue)', total?Math.round(pend/total*100):0);
+
+  document.getElementById('lista-progreso').innerHTML =
+    '<div style="display:flex;flex-direction:column;gap:10px">' +
+    tareas.map(function(t){
+      var persona = miembros.find(function(m){ return m.id===t.asignado; });
+      var pct = t.estado==='listo'?100:t.estado==='progreso'?60:t.estado==='revision'?85:0;
+      var col = t.estado==='listo'?'var(--verde)':t.estado==='progreso'?'var(--amarillo)':t.estado==='revision'?'var(--cian)':'var(--borde2)';
+      var nom = {pendiente:'Pendiente',progreso:'En progreso',revision:'En revisión',listo:'Completado'}[t.estado];
+      return '<div class="item-prog">' +
+        '<div class="ip-info">' +
+          '<div class="ip-nombre">' + t.nombre + '</div>' +
+          '<div class="ip-meta">' + (persona?persona.nombre:'—') + ' · ' + t.prioridad + '</div>' +
+        '</div>' +
+        '<div class="ip-barra"><div class="barra-fin"><div class="barra-fin-fill" style="width:'+pct+'%;background:'+col+'"></div></div></div>' +
+        '<div class="ip-estado" style="color:'+col+'">' + nom + '</div>' +
+      '</div>';
+    }).join('') +
+    '</div>';
+}
+
+function crearStatReport(label, val, col, pct) {
+  return '<div class="stat-card">' +
+    '<div class="stat-label">' + label + '</div>' +
+    '<div class="stat-num" style="color:' + col + '">' + val + '</div>' +
+    '<div class="barra-mini" style="margin-top:10px"><div class="barra-mini-fill" style="width:'+pct+'%;background:'+col+'"></div></div>' +
+  '</div>';
+}
+
+/* ══════════════════════════════════════
+   SPRINTS
+══════════════════════════════════════ */
+
+function pintarSprints() {
+  document.getElementById('lista-sprints').innerHTML = sprints.map(function(s, i){
+    var claseE = s.estado==='activo'?'e-activo':s.estado==='cerrado'?'e-cerrado':'e-pendiente';
+    return '<div class="sprint-card">' +
+      '<div class="sprint-num">S' + (i+1) + '</div>' +
+      '<div class="sprint-datos">' +
+        '<div class="sprint-nombre">' + s.nombre + '</div>' +
+        '<div class="sprint-fechas">Del ' + fmt(s.inicio) + ' al ' + fmt(s.fin) + '</div>' +
+        '<div class="sprint-barra-f"><div class="sprint-barra-r" style="width:'+s.avance+'%"></div></div>' +
+        '<div class="sprint-pct-txt">' + s.avance + '% completado</div>' +
+      '</div>' +
+      '<span class="sprint-estado ' + claseE + '">' + s.estado + '</span>' +
+    '</div>';
+  }).join('');
+}
+
+function abrirModalSprint() {
+  document.getElementById('ms-nombre').value = '';
+  document.getElementById('ms-inicio').value = '';
+  document.getElementById('ms-fin').value    = '';
+  document.getElementById('modal-sprint').classList.add('abierto');
+  setTimeout(function(){ document.getElementById('ms-nombre').focus(); }, 60);
+}
+
+function guardarSprint() {
+  var nombre = document.getElementById('ms-nombre').value.trim();
+  if (!nombre) { mostrarToast('El nombre es obligatorio', 'error'); return; }
+  sprints.push({ id:Date.now(), nombre:nombre, inicio:document.getElementById('ms-inicio').value, fin:document.getElementById('ms-fin').value, estado:'pendiente', avance:0 });
+  cerrarModal('modal-sprint');
+  pintarSprints();
+  mostrarToast('Sprint creado', 'ok');
+}
+
+function fmt(f) {
+  if (!f) return '—';
+  var p = f.split('-'); return p[2]+'/'+p[1]+'/'+p[0];
+}
+
+/* ══════════════════════════════════════
+   CHAT
+══════════════════════════════════════ */
+
+function pintarChat() {
+  var lista = mensajesChat[canalActual] || [];
+  var box   = document.getElementById('chat-mensajes');
+  if (!lista.length) {
+    box.innerHTML = '<div style="color:var(--tenue);text-align:center;padding:40px 0">Sin mensajes todavía. ¡Sé el primero en escribir!</div>';
+    return;
+  }
+  box.innerHTML = lista.map(function(m){
+    var burbuja = m.propio ? ' propio' : '';
+    return '<div class="mensaje">' +
+      '<div class="msg-av redondo" style="background:' + m.color + '">' + m.ini + '</div>' +
+      '<div>' +
+        '<div class="msg-meta">' + m.autor + '<span class="msg-hora">' + m.hora + '</span></div>' +
+        '<div class="msg-burbuja' + burbuja + '">' + m.texto + '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function cambiarCanal(canal, el) {
+  canalActual = canal;
+  document.querySelectorAll('.canal-item').forEach(function(c){ c.classList.remove('activo'); });
+  el.classList.add('activo');
+  document.getElementById('chat-canal-titulo').textContent = '# ' + canal;
+  pintarChat();
+}
+
+function enviarMensaje() {
+  var inp  = document.getElementById('chat-input');
+  var txt  = inp.value.trim();
+  if (!txt) return;
+  var ahora = new Date();
+  var hora  = ahora.getHours().toString().padStart(2,'0') + ':' + ahora.getMinutes().toString().padStart(2,'0');
+  if (!mensajesChat[canalActual]) mensajesChat[canalActual] = [];
+  mensajesChat[canalActual].push({ autor:'Tú', ini:'JS', color:colores[4], texto:txt, hora:hora, propio:true });
+  inp.value = '';
+  pintarChat();
+}
+
+/* ══════════════════════════════════════
+   MODALES — ABRIR / CERRAR
+══════════════════════════════════════ */
+
+function cerrarModal(id) { document.getElementById(id).classList.remove('abierto'); }
+
+document.querySelectorAll('.modal-fondo').forEach(function(fondo){
+  fondo.addEventListener('click', function(e){ if (e.target===fondo) fondo.classList.remove('abierto'); });
+});
+
+document.addEventListener('keydown', function(e){
+  if (e.key==='Escape') {
+    document.querySelectorAll('.modal-fondo.abierto').forEach(function(m){ m.classList.remove('abierto'); });
+    cerrarDrawerBtn();
+  }
+});
+
+/* ══════════════════════════════════════
+   TOAST
+══════════════════════════════════════ */
+
+var timerToast;
+
+function mostrarToast(msg, tipo) {
+  var el = document.getElementById('toast');
+  clearTimeout(timerToast);
+  el.className = (tipo||'ok');
+  el.innerHTML = (tipo==='error'?'✕':tipo==='info'?'ℹ':'✓') + ' ' + msg;
+  el.classList.add('ver');
+  timerToast = setTimeout(function(){ el.classList.remove('ver'); }, 2800);
+}
+
+/* ══════════════════════════════════════
+   CANVAS ANIMADO (nodos en header)
+══════════════════════════════════════ */
+
+function iniciarCanvas() {
+  var canvas = document.getElementById('canvas-nodos');
+  var header = document.querySelector('.header');
+  if (!canvas || !header) return;
+  var ctx = canvas.getContext('2d');
+  canvas.width  = header.offsetWidth;
+  canvas.height = header.offsetHeight;
+
+  var puntos = Array.from({length:28}, function(){
+    return { x:Math.random()*canvas.width, y:Math.random()*canvas.height, vx:(Math.random()-0.5)*0.35, vy:(Math.random()-0.5)*0.35, r:Math.random()*2+1 };
+  });
+
+  function dibujar() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (var a=0; a<puntos.length; a++) {
+      for (var b=a+1; b<puntos.length; b++) {
+        var d = Math.hypot(puntos[a].x-puntos[b].x, puntos[a].y-puntos[b].y);
+        if (d < 95) {
+          ctx.beginPath();
+          ctx.moveTo(puntos[a].x, puntos[a].y);
+          ctx.lineTo(puntos[b].x, puntos[b].y);
+          ctx.strokeStyle = 'rgba(124,58,237,' + (1-d/95)*0.45 + ')';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+      }
+    }
+    puntos.forEach(function(p){
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(167,139,250,0.65)';
+      ctx.fill();
+      p.x += p.vx; p.y += p.vy;
+      if (p.x<0||p.x>canvas.width)  p.vx*=-1;
+      if (p.y<0||p.y>canvas.height) p.vy*=-1;
+    });
+    requestAnimationFrame(dibujar);
+  }
+  dibujar();
+}
+
+/* ══════════════════════════════════════
+   ARRANQUE
+══════════════════════════════════════ */
+
+window.addEventListener('load', function(){
+  pintarStats();
+  pintarKanban('kanban-panel');
+  iniciarCanvas();
+});
+</script>
+</body>
+</html>
